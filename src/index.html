@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MedFlagger</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- ── Page: Patient Select ──────────────────────────────────────── -->
+  <div id="page-select" class="page active">
+    <header class="app-header">
+      <h1>MedFlagger</h1>
+      <div class="header-actions">
+        <button id="btn-open-dir" class="btn btn-ghost" title="Open data folder">📁 Open Data Folder</button>
+        <button id="btn-settings" class="btn btn-ghost">⚙ Settings</button>
+        <button id="btn-admin" class="btn btn-ghost">🗂 Manage Categories</button>
+      </div>
+    </header>
+
+    <main class="select-main">
+      <div class="search-bar">
+        <input id="patient-search" type="text" placeholder="Search patients…" autocomplete="off" />
+        <span id="patient-count" class="count-badge"></span>
+      </div>
+
+      <!-- Unsaved-patients filter -->
+      <div class="filter-bar">
+        <label class="filter-label">
+          <input type="checkbox" id="filter-unsaved" />
+          Show only unannotated
+        </label>
+        <span id="progress-text" class="progress-text"></span>
+      </div>
+
+      <ul id="patient-list" class="patient-list" tabindex="0"></ul>
+
+      <div class="select-footer">
+        <button id="btn-select-patient" class="btn btn-primary" disabled>Open Patient →</button>
+        <span class="hint">or double-click a patient</span>
+      </div>
+    </main>
+  </div>
+
+  <!-- ── Page: Flagger ─────────────────────────────────────────────── -->
+  <div id="page-flagger" class="page">
+    <header class="flagger-header">
+      <button id="btn-back" class="btn btn-ghost">← Back</button>
+      <div class="patient-title">
+        <span id="patient-name-label" class="patient-name"></span>
+        <span id="patient-nav-label" class="nav-label"></span>
+      </div>
+      <div class="header-actions">
+        <button id="btn-save-all" class="btn btn-primary">💾 Save</button>
+        <label class="autosave-toggle" title="Auto-save when navigating between patients/images">
+          <input type="checkbox" id="autosave-toggle" />
+          Auto-save
+        </label>
+      </div>
+    </header>
+
+    <div class="flagger-layout">
+
+      <!-- Left: image viewer only -->
+      <section class="image-pane">
+        <div class="image-toolbar">
+          <button id="btn-prev-image" class="btn btn-icon" title="Previous image (←)">&#8592;</button>
+          <span id="image-counter" class="image-counter">–</span>
+          <button id="btn-next-image" class="btn btn-icon" title="Next image (→)">&#8594;</button>
+          <span id="image-name-label" class="image-name"></span>
+          <button id="btn-fullscreen" class="btn btn-icon" title="Fullscreen (F)">⛶</button>
+        </div>
+
+        <div id="image-container" class="image-container">
+          <img id="main-image" class="main-image" src="" alt="No image" draggable="false" />
+          <div id="image-placeholder" class="image-placeholder">No images in this folder</div>
+        </div>
+      </section>
+
+      <!-- Right: image labeler + patient labeler side by side -->
+      <section class="labelers-pane">
+
+        <!-- Image labeler -->
+        <div class="labeler-col image-labeler-col card">
+          <h3 class="section-title">Image Flags</h3>
+
+          <!-- Dual-column header shown only when inferred is revealed -->
+          <div id="inferred-header" class="inferred-header hidden">
+            <span>Doctor</span>
+            <span>Inferred</span>
+          </div>
+
+          <div id="image-flags" class="flags-grid"></div>
+
+          <div class="reveal-controls">
+            <button id="btn-reveal-hold" class="btn btn-secondary">👁 Hold to Reveal</button>
+            <label class="reveal-checkbox-label">
+              <input type="checkbox" id="reveal-compare" />
+              Compare
+            </label>
+          </div>
+
+          <label class="notes-label" for="image-notes">Image Notes</label>
+          <textarea id="image-notes" class="notes-area" rows="3" placeholder="Notes for this image…"></textarea>
+          <button id="btn-save-image" class="btn btn-secondary">Save Image</button>
+        </div>
+
+        <!-- Patient labeler -->
+        <div class="labeler-col patient-labeler-col">
+          <div class="patient-nav">
+            <button id="btn-prev-patient" class="btn btn-icon" title="Previous patient (Ctrl+←)">&#8676;</button>
+            <button id="btn-next-patient" class="btn btn-icon" title="Next patient (Ctrl+→)">&#8677;</button>
+          </div>
+          <div class="card patient-annotations">
+            <h3 class="section-title">Patient Data</h3>
+            <div id="patient-fields" class="patient-fields"></div>
+            <label class="notes-label" for="patient-notes">Patient Notes</label>
+            <textarea id="patient-notes" class="notes-area" rows="4" placeholder="General notes for this patient…"></textarea>
+            <button id="btn-save-patient" class="btn btn-secondary">Save Patient</button>
+          </div>
+        </div>
+
+      </section>
+    </div>
+  </div>
+
+  <!-- ── Page: Admin / Category Manager ───────────────────────────── -->
+  <div id="page-admin" class="page">
+    <header class="app-header">
+      <button id="btn-admin-back" class="btn btn-ghost">← Back</button>
+      <h2>Manage Categories</h2>
+    </header>
+
+    <main class="admin-main">
+      <div class="admin-section card">
+        <h3>Patient Categories <span class="hint">(free-text per patient)</span></h3>
+        <div class="category-editor" id="patient-cat-editor"></div>
+        <div class="cat-add-row">
+          <input id="patient-cat-input" type="text" placeholder="New category name…" />
+          <button id="btn-add-patient-cat" class="btn btn-secondary">Add</button>
+        </div>
+        <button id="btn-save-patient-cats" class="btn btn-primary">Save Patient Categories</button>
+        <p class="warn-text">⚠ Saving re-maps existing data. Removed columns will be lost.</p>
+      </div>
+
+      <div class="admin-section card">
+        <h3>Image Categories <span class="hint">(boolean flags per image)</span></h3>
+        <div class="category-editor" id="image-cat-editor"></div>
+        <div class="cat-add-row">
+          <input id="image-cat-input" type="text" placeholder="New flag name…" />
+          <button id="btn-add-image-cat" class="btn btn-secondary">Add</button>
+        </div>
+        <button id="btn-save-image-cats" class="btn btn-primary">Save Image Categories</button>
+        <p class="warn-text">⚠ Saving updates the category definition file. Existing image data may need re-annotation if categories shift.</p>
+      </div>
+      <div class="admin-section card admin-migration">
+        <h3>Data Migration <span class="hint">(legacy C# format → Tauri format)</span></h3>
+        <p class="migration-info" id="migration-info">Checking…</p>
+        <div class="migration-list" id="migration-list"></div>
+        <button id="btn-run-migration" class="btn btn-primary" disabled>Migrate All</button>
+        <p class="warn-text">⚠ Adds a header row to legacy <code>Resimler.csv</code> files that don't have one. A <code>.bak</code> backup is created automatically before each file is touched.</p>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- ── Page: Settings ───────────────────────────────────────────── -->
+  <div id="page-settings" class="page">
+    <header class="app-header">
+      <button id="btn-settings-back" class="btn btn-ghost">← Back</button>
+      <h2>Settings</h2>
+    </header>
+
+    <main class="settings-main">
+      <div class="card settings-card">
+        <label class="setting-row">
+          <span>Auto-save when navigating</span>
+          <input type="checkbox" id="setting-autosave" />
+        </label>
+
+        <div class="setting-row">
+          <span>Patient ID column name</span>
+          <input type="text" id="setting-id-col" class="setting-input" />
+        </div>
+
+        <!-- AI inference section -->
+        <div class="setting-group-title">AI / Inference</div>
+        <div class="setting-row">
+          <span>Inferred CSV path</span>
+          <div class="setting-file-row">
+            <input type="text" id="setting-ai-csv" class="setting-input" placeholder="Absolute path to inferred CSV…" />
+            <button id="btn-browse-ai-csv" class="btn btn-secondary">Browse…</button>
+          </div>
+        </div>
+
+        <button id="btn-save-settings" class="btn btn-primary">Save Settings</button>
+      </div>
+    </main>
+  </div>
+
+  <!-- ── Fullscreen overlay ────────────────────────────────────────── -->
+  <div id="fullscreen-overlay" class="fullscreen-overlay hidden">
+    <img id="fullscreen-img" class="fullscreen-img" src="" alt="" />
+    <button id="btn-close-fullscreen" class="btn-fullscreen-close" title="Close (Esc)">✕</button>
+  </div>
+
+  <!-- ── Unsaved-changes dialog ────────────────────────────────────── -->
+  <div id="unsaved-dialog" class="modal-backdrop hidden">
+    <div class="modal">
+      <p>You have unsaved changes. Save before leaving?</p>
+      <div class="modal-actions">
+        <button id="dlg-save" class="btn btn-primary">Save &amp; Continue</button>
+        <button id="dlg-discard" class="btn btn-danger">Discard</button>
+        <button id="dlg-cancel" class="btn btn-ghost">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
